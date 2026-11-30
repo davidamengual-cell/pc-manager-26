@@ -1,8 +1,9 @@
 {
+  "id": "./",
   "name": "PC Manager 26",
-  "short_name": "PC Manager",
-  "id": "./Beta.html",
-  "start_url": "./Beta.html",
+  "short_name": "PC Manager 26",
+  "lang": "es",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#e5e9e2",
