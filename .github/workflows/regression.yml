@@ -19,3 +19,4 @@ jobs:
       - run: node tests/save-codec.cjs
       - run: node tests/season.cjs
       - run: node tests/finance.cjs
+      - run: node tests/long-career.cjs
