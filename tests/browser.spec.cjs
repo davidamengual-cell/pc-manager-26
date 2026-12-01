@@ -35,3 +35,29 @@ test('English match result and portable save round trip',async({page,context})=>
  const fresh=await context.browser().newContext();try{const p=await fresh.newPage();await p.goto(url);await p.locator('#rc4file').setInputFiles(file);await expect(p.getByRole('button',{name:'Avanzar semana'})).toBeVisible({timeout:30000});expect(await p.evaluate(()=>({year:s.year,week:s.week,club:s.englishManager.club,results:s.england.leagues.map(l=>l.results.length)}))).toEqual(expected);}finally{await fresh.close();}
  expect(errors).toEqual([]);
 });
+
+for(const country of ['ES','EN','IT','DE','FR','AR','BR']){
+ test('five consecutive weeks '+country,async({page})=>{
+  test.setTimeout(180000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(url);await page.locator('#rc2country').selectOption(country);
+  await page.getByRole('button',{name:'Empezar carrera'}).click();
+  const initial=await page.evaluate(()=>({year:s.year,week:s.week,club:rc5Data(rc5Country()).club}));
+  for(let i=1;i<=5;i++){
+   const target=initial.week+i;
+   for(let attempt=0;attempt<5;attempt++){
+    if(await page.evaluate(()=>s.week)>=target)break;
+    await page.getByRole('button',{name:'Avanzar semana',exact:true}).click();
+    const simulate=page.getByRole('button',{name:'Simular resto',exact:true});
+    if(await simulate.isVisible())await simulate.click();
+    const confirm=page.getByRole('button',{name:'Confirmar resultado',exact:true});
+    if(await confirm.isVisible())await confirm.click();
+    await expect(page.getByRole('button',{name:'Avanzar semana',exact:true})).toBeVisible({timeout:30000});
+   }
+   expect(await page.evaluate(()=>s.week)).toBe(target);
+  }
+  await page.reload();await page.getByRole('button',{name:'Continuar partida'}).click();
+  expect(await page.evaluate(()=>({year:s.year,week:s.week,club:rc5Data(rc5Country()).club}))).toEqual({...initial,week:initial.week+5});
+  expect(errors).toEqual([]);
+ });
+}
