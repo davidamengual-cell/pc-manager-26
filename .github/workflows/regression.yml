@@ -18,3 +18,4 @@ jobs:
           node-version: '22'
       - run: node tests/save-codec.cjs
       - run: node tests/season.cjs
+      - run: node tests/finance.cjs
