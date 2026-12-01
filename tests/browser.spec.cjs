@@ -61,3 +61,24 @@ for(const country of ['ES','EN','IT','DE','FR','AR','BR']){
   expect(errors).toEqual([]);
  });
 }
+
+test('Spanish career season rollover and reload',async({page})=>{
+ test.setTimeout(300000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(url);await page.locator('#rc2country').selectOption('ES');
+ await page.getByRole('button',{name:'Empezar carrera'}).click();
+ const initial=await page.evaluate(()=>({year:s.year,id:s.id,length:seasonLength(),club:s.clubs[s.id].name}));
+ // Exercise the real weekly transition directly to avoid waiting through live animation.
+ for(let i=0;i<initial.length;i++){
+  await page.evaluate(()=>{play();if(!save())throw Error('save failed');});
+  expect(await page.evaluate(()=>s.week)).toBe(i+1);
+ }
+ const old=await page.evaluate(()=>({year:s.year,closed:s.leagueClosed,club:s.clubs[s.id].name}));
+ expect(old).toEqual({year:initial.year,closed:true,club:initial.club});
+ await page.evaluate(()=>{play();if(!save())throw Error('season save failed');});
+ const next=await page.evaluate(()=>({year:s.year,week:s.week,id:s.id,club:s.clubs[s.id].name,clubs:s.clubs.length,top:s.clubs.filter(c=>c.div===1).length,bottom:s.clubs.filter(c=>c.div===2).length,reset:s.clubs.every(c=>['p','w','d','l','gf','ga'].every(k=>c[k]===0))}));
+ expect(next).toEqual({year:initial.year+1,week:0,id:initial.id,club:initial.club,clubs:42,top:20,bottom:22,reset:true});
+ await page.reload();await page.getByRole('button',{name:'Continuar partida'}).click();
+ expect(await page.evaluate(()=>({year:s.year,week:s.week,id:s.id}))).toEqual({year:next.year,week:0,id:initial.id});
+ expect(errors).toEqual([]);
+});
