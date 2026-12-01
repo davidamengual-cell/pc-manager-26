@@ -1185,16 +1185,40 @@ function rc952Fixture(c,next){if(c==='ES')return next;const f=c==='EN'?enLiveFix
 function rc952Simulate(){return enLiveOldAdvance();}
 function rc952PreviewActions(c,next){return '<p><button class="primary" onclick="rc952Simulate()">Simular semana</button> '+(next?'<button onclick="'+(c==='ES'?'liveStart()':'rc5Advance()')+'">Jugar en directo</button>':'')+'</p>';}
 function rc91Preview(c,d,next){next=rc952Fixture(c,next);let cup=c==='ES'?pendingCup():null;if(cup)next={home:cupClub(cup.a).name,away:cupClub(cup.b).name,j:d.week+1};let title=cup?cup.id:d.league;let starters=rc72Roster(c,d).filter(p=>p.on),bad=starters.filter(p=>p.injury>0||p.ban),avg=starters.length?(starters.reduce((a,p)=>a+p.q,0)/starters.length).toFixed(1):'—';let t=rc85Get(c),labels={balanced:'Equilibrada',attack:'Ofensiva',defense:'Defensiva',low:'Baja',medium:'Media',high:'Alta',direct:'Directo',mixed:'Mixto',possession:'Posesión'};return '<h2>Previa del partido</h2>'+(next?'<p>'+uiEsc(title)+' · Jornada '+next.j+'</p>'+rc52Match(next):'<p>No hay encuentro de liga disponible en el calendario.</p>')+'<div class="desk-grid"><div class="desk-tile">Titulares<strong>'+starters.length+'/11</strong></div><div class="desk-tile">Media del once<strong>'+avg+'</strong></div><div class="desk-tile">Formación<strong>'+uiEsc(d.m.formation||'4-4-2')+'</strong></div></div><p>Mentalidad: '+labels[t.mental]+' · Presión: '+labels[t.press]+' · Estilo: '+labels[t.play]+'</p>'+(bad.length?'<p>Atención: titulares no disponibles: '+bad.map(p=>uiEsc(p.name)).join(', ')+'</p>':'')+(starters.length!==11?'<p>Atención: revisa el once titular.</p>':'')+'<p><button onclick="rc5Nav(\'Alineación\')">Revisar alineación</button> <button onclick="rc5Nav(\'Tácticas\')">Revisar tácticas</button></p>'+rc952PreviewActions(c,next)+table(['Titular','Posición','Media'],starters.map(p=>[uiEsc(p.name),p.pos,p.q]));}
-function rc102StandingRows(rows){
- return rows.map((x,i)=>[i+1,rc55Small(x.club),x.pj??x.w+x.d+x.l,x.w,x.d,x.l,x.gf,x.ga,x.gf-x.ga,x.pts]);
+function rc102StandingZones(c,division,rows,promotion=null){
+ const eligible=rows.filter(x=>!['Celta Fortuna','Real Sociedad B'].includes(x.club));
+ return rows.map((x,i)=>{
+  const rank=i+1,n=rows.length,er=eligible.indexOf(x)+1,marks=[];
+  if(c==='ES'&&!er)marks.push('Filial');
+  if(c==='AR'){if(rank<=8)marks.push('Eliminatorias');return marks;}
+  if(c==='BR'){if(rank<=6)marks.push('Libertadores*');else if(rank<=12)marks.push('Sudamericana*');if(rank>n-4)marks.push('Descenso indicativo');return marks;}
+  if(division===1){
+   const champions=c==='FR'?3:4;
+   if(er&&er<=champions)marks.push('Champions*');else if(er&&er<=champions+2)marks.push('Europa*');else if(er===champions+3)marks.push('Conference*');
+   const down=['DE','FR'].includes(c)?2:3;
+   if(rank>n-down)marks.push('Descenso');else if(['DE','FR'].includes(c)&&rank===n-down)marks.push('Promoción permanencia');
+  }else if(c==='ES'){if(er&&er<=3)marks.push('Ascenso');}
+  else{
+   if(rank<=2)marks.push('Ascenso');
+   else if(c==='EN'&&rank<=6||c==='IT'&&rank<=8||c==='FR'&&rank<=5||c==='DE'&&rank===3)marks.push('Promoción ascenso');
+   if(c==='IT'){if(rank>n-3)marks.push('Descenso indicativo');else if(rank>=n-4)marks.push('Promoción permanencia*');}
+   if(c==='DE'&&rank>n-2)marks.push('Descenso indicativo');
+  }
+  if(promotion){const up=promotion.up?.includes(x.club),down=promotion.down?.includes(x.club);if(up||down){for(let j=marks.length-1;j>=0;j--)if(/Ascenso|Descenso|Promoción/.test(marks[j]))marks.splice(j,1);marks.push(up?'Ascenso confirmado':'Descenso confirmado');}else if(promotion.up&&promotion.down){for(let j=marks.length-1;j>=0;j--)if(/^(Ascenso|Descenso|Promoción ascenso|Promoción permanencia)$/.test(marks[j]))marks.splice(j,1);}}
+  return marks;
+ });
+}
+function rc102StandingRows(rows,zones){
+ return rows.map((x,i)=>[i+1,rc55Small(x.club),x.pj??x.w+x.d+x.l,x.w,x.d,x.l,x.gf,x.ga,x.gf-x.ga,x.pts,uiEsc(zones[i].join(' · ')||'—')]);
 }
 function rc102Standings(c,d){
- const headers=['Pos.','Club','PJ','PG','PE','PP','GF','GC','DG','Pts'];
- const section=(name,rows)=>'<h3>'+uiEsc(name)+'</h3>'+table(headers,rc102StandingRows(rows));
- if(c==='ES')return [1,2].map(v=>section(v+'ª División',ranking(v).map(x=>({...x,club:x.name,pts:x.p})))).join('');
- if(c==='AR')return [0,1].map(z=>section('Zona '+(z?'B':'A'),argentinaTable(argentinaDemo,z))).join('');
- if(c==='BR')return section('Série A',brazilTable(brazilLeague).map(x=>({...x,pj:x.p})));
- return d.e.leagues.map(l=>section(rc962LeagueLabel(c,d.club,l),leagueTable(l))).join('');
+ const headers=['Pos.','Club','PJ','PG','PE','PP','GF','GC','DG','Pts','Zona'];
+ const section=(name,rows,division,promotion)=>'<h3>'+uiEsc(name)+'</h3>'+table(headers,rc102StandingRows(rows,rc102StandingZones(c,division,rows,promotion)));
+ const note='<p>* Zonas orientativas según las reglas simplificadas del juego. Las copas y promociones pueden modificar las plazas. Descensos a categorías no integradas son indicativos.</p>';
+ if(c==='ES')return [1,2].map(v=>section(v+'ª División',ranking(v).map(x=>({...x,club:x.name,pts:x.p})),v)).join('')+note;
+ if(c==='AR')return [0,1].map(z=>section('Zona '+(z?'B':'A'),argentinaTable(argentinaDemo,z),1)).join('');
+ if(c==='BR')return section('Série A',brazilTable(brazilLeague).map(x=>({...x,pj:x.p})),1)+note;
+ return d.e.leagues.map((l,i)=>section(rc962LeagueLabel(c,d.club,l),leagueTable(l),i+1,d.e.promotion)).join('')+note;
 }
 var rc102ResultSelection;
 function rc102RoundRows(rounds,results,week,reverse=false){
