@@ -82,3 +82,23 @@ test('Spanish career season rollover and reload',async({page})=>{
  expect(await page.evaluate(()=>({year:s.year,week:s.week,id:s.id}))).toEqual({year:next.year,week:0,id:initial.id});
  expect(errors).toEqual([]);
 });
+
+for(const country of ['EN','IT','DE','FR','AR','BR']){
+ test('full career season rollover '+country,async({page})=>{
+  test.setTimeout(300000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(url);await page.locator('#rc2country').selectOption(country);
+  await page.getByRole('button',{name:'Empezar carrera'}).click();
+  const initial=await page.evaluate(()=>({year:s.year,week:s.week,length:seasonLength(),club:rc5Data(rc5Country()).club}));
+  for(let i=initial.week;i<initial.length;i++){
+   await page.evaluate(()=>{play();if(!save())throw Error('save failed');});
+   expect(await page.evaluate(()=>s.week)).toBe(i+1);
+  }
+  await page.evaluate(()=>{play();if(!save())throw Error('season save failed');});
+  const next=await page.evaluate(()=>({year:s.year,week:s.week,country:rc5Country(),club:rc5Data(rc5Country()).club}));
+  expect(next).toEqual({year:initial.year+1,week:0,country,club:initial.club});
+  await page.reload();await page.getByRole('button',{name:'Continuar partida'}).click();
+  expect(await page.evaluate(()=>({year:s.year,week:s.week,country:rc5Country(),club:rc5Data(rc5Country()).club}))).toEqual(next);
+  expect(errors).toEqual([]);
+ });
+}
