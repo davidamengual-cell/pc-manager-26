@@ -1,0 +1,10 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(require('node:path').join(__dirname,'../Beta.html'),'utf8');
+const names=['schedule','ranking','buildSchedule','promote','rc123Exchange','brazilCalendar','brazilNewSeason','brazilTable','brazilAdvance'];
+const code=names.map(n=>{const i=html.indexOf('function '+n+'(');assert.ok(i>=0,n);return html.slice(i).split(/(?<=})function |\n/)[0];}).join('\n');
+// Extract adjacent minified declarations by using their exact next declaration boundary.
+const ctx=vm.createContext({s:{clubs:Array.from({length:42},(_,i)=>({name:i===20?'Celta Fortuna':'Club '+i,div:i<20?1:2,p:100-i,gf:0,ga:0}))},brazilCatalog:Array.from({length:20},(_,i)=>({club:'BR '+i})),southLiveScore:()=>[2,1],rc77Result:()=>{}});
+vm.runInContext(code,ctx);
+function checkSchedule(){ctx.buildSchedule();const counts=new Map();for(const round of ctx.s.schedule){const seen=new Set();for(const [a,b] of round){assert.notEqual(a,b);assert.equal(ctx.s.clubs[a].div,ctx.s.clubs[b].div);assert.ok(!seen.has(a)&&!seen.has(b));seen.add(a);seen.add(b);const k=a+':'+b;counts.set(k,(counts.get(k)||0)+1);}}assert.equal(counts.size,20*19+22*21);for(const n of counts.values())assert.equal(n,1);}
+checkSchedule();ctx.promote();assert.equal(ctx.s.clubs.filter(c=>c.div===1).length,20);assert.equal(ctx.s.clubs[20].div,2);for(const i of [17,18,19])assert.equal(ctx.s.clubs[i].div,2);for(const i of [21,22,23])assert.equal(ctx.s.clubs[i].div,1);checkSchedule();
+const b=ctx.brazilNewSeason(2026);for(let i=0;i<38;i++)assert.equal(ctx.brazilAdvance(b),true);assert.equal(ctx.brazilAdvance(b),false);assert.equal(b.results.length,380);for(const c of Object.values(b.table)){assert.equal(c.p,38);assert.equal(c.w+c.d+c.l,38);assert.equal(c.pts,3*c.w+c.d);}const fresh=ctx.brazilNewSeason(2027);assert.equal(fresh.week,0);assert.equal(fresh.results.length,0);assert.equal(b.results.length,380);console.log('PASS: Spanish scheduling/promotion and Brazilian season invariants');
