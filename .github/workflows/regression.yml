@@ -22,3 +22,13 @@ jobs:
       - run: node tests/long-career.cjs
       - run: node tests/international.cjs
       - run: node tests/ui.cjs
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save @playwright/test
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/browser.spec.cjs --workers=1
