@@ -102,3 +102,44 @@ for(const country of ['EN','IT','DE','FR','AR','BR']){
   expect(errors).toEqual([]);
  });
 }
+
+test('RC14.5 Spanish live UI, substitution, summary and finance',async({page})=>{
+ test.setTimeout(180000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(url);await page.locator('#rc2country').selectOption('ES');
+ await page.getByRole('button',{name:'Empezar carrera'}).click();
+ await page.evaluate(()=>rc5Nav('Clasificación'));
+ await expect(page.getByRole('columnheader',{name:'DG',exact:true}).first()).toBeVisible();
+ await page.evaluate(()=>rc5Nav('Finanzas'));
+ await expect(page.getByText('Ingresos registrados',{exact:true})).toBeVisible();
+ await expect(page.getByText('Caja final prevista',{exact:true})).toBeVisible();
+ await page.evaluate(()=>rc5Nav('Alineación'));
+ await expect(page.locator('.rc81-heading')).toContainText('disponibles');
+ await page.evaluate(()=>rc5Nav('Previa'));
+ await page.getByRole('button',{name:'Jugar en directo'}).click();
+ await expect(page.locator('.rc145-score-team')).toHaveCount(2);
+ await expect(page.locator('.rc145-live-pitch')).toBeVisible();
+ await expect(page.locator('#live-minute')).toContainText('PAUSA');
+ await expect(page.locator('.rc145-stat')).toHaveCount(2);
+ await page.evaluate(()=>{for(let i=0;i<20;i++)liveStep(false);liveRefresh();});
+ await page.getByRole('button',{name:'Sustituir jugador'}).click();
+ const data=await page.evaluate(()=>{const out=+document.getElementById('live-out').value;const options=[...document.getElementById('live-in').options];return {out,positions:options.map(o=>rc84Factor(s.players[+o.value].pos,s.players[out].pos)),inc:+options[0]?.value,text:options[0]?.textContent};});
+ expect(data.positions.length).toBeGreaterThan(0);
+ expect(data.positions).toEqual(data.positions.slice().sort((a,b)=>b-a));
+ expect(data.text).toContain('Recomendado');expect(data.text).toContain('%');
+ await page.getByRole('button',{name:'Confirmar cambio'}).click();
+ expect(await page.evaluate(({out,inc})=>live.subs===1&&!live.xi.includes(out)&&live.xi.includes(inc),data)).toBe(true);
+ await expect(page.locator('#live-minute')).toContainText('1/5');
+ await page.getByRole('button',{name:'Simular resto'}).click();
+ await expect(page.locator('#rc145-summary')).toBeVisible();
+ await expect(page.locator('#rc145-summary')).toContainText('Final del partido');
+ await page.locator('#rc145-summary').getByRole('button',{name:'Continuar'}).click();
+ await expect(page.locator('#rc145-summary')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Avanzar semana'})).toBeVisible();
+ expect(errors).toEqual([]);
+});
+test('RC14.5 initial rating caps',async({page})=>{
+ await page.goto(url);
+ expect(await page.evaluate(()=>[17,18,20,22,24].map(a=>rc145InitialRating(94,a)))).toEqual([69,74,79,84,94]);
+});
