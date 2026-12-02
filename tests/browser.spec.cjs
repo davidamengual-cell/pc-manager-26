@@ -112,8 +112,8 @@ test('RC14.5 Spanish live UI, substitution, summary and finance',async({page})=>
  await page.evaluate(()=>rc5Nav('Clasificación'));
  await expect(page.getByRole('columnheader',{name:'DG',exact:true}).first()).toBeVisible();
  await page.evaluate(()=>rc5Nav('Finanzas'));
- await expect(page.getByText('Ingresos registrados',{exact:true})).toBeVisible();
- await expect(page.getByText('Caja final prevista',{exact:true})).toBeVisible();
+ await expect(page.locator('.desk-tile').filter({hasText:'Ingresos registrados'})).toBeVisible();
+ await expect(page.locator('.desk-tile').filter({hasText:'Caja final prevista'})).toBeVisible();
  await page.evaluate(()=>rc5Nav('Alineación'));
  await expect(page.locator('.rc81-heading')).toContainText('disponibles');
  await page.evaluate(()=>rc5Nav('Previa'));
