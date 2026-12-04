@@ -169,6 +169,15 @@ for(const country of ['EN','IT','DE','FR','AR','BR']){
   await page.getByRole('button',{name:'Simular resto',exact:true}).click();
   await expect(page.locator('.rc146-progress')).toHaveJSProperty('value',90);
   await expect(page.locator('.rc146-status')).toContainText('Final');
+  const summary=page.locator('.rc149-summary');
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText('Final del partido');
+  const match=await page.evaluate(c=>{const m=c==='EN'?enLive:euLive;return {shots:m.shots.join(' – '),subs:m.subs+'/5'};},country);
+  await expect(summary.locator('.desk-tile').filter({hasText:'Disparos local'})).toContainText(match.shots);
+  await expect(summary.locator('.desk-tile').filter({hasText:'Cambios'})).toContainText(match.subs);
+  await expect(summary).toContainText('Expulsiones del equipo');
+  await summary.getByText('Goles e incidencias',{exact:true}).click();
+  await expect(summary.locator('details')).toHaveAttribute('open','');
   const before=await page.evaluate(()=>s.week);
   await page.getByRole('button',{name:'Confirmar resultado',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>s.week),{timeout:30000}).toBe(before+1);
