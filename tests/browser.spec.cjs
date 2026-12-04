@@ -166,6 +166,11 @@ for(const country of ['EN','IT','DE','FR','AR','BR']){
   await expect(page.locator('.rc146-progress')).toHaveJSProperty('value',20);
   await expect(page.locator('.rc146-status')).toContainText('Energía:');
   await expect(page.locator('.rc146-shots')).toContainText('Disparos');
+  await expect(page.locator('.rc150-possession')).toBeVisible();
+  const possession=await page.evaluate(c=>{const m=c==='EN'?enLive:euLive;return {values:rc150Possession(m),minutes:m.possessionMinutes};},country);
+  expect(possession.minutes).toBe(20);
+  expect(possession.values.reduce((a,b)=>a+b,0)).toBe(100);
+  expect(possession.values.every(v=>Number.isInteger(v)&&v>=25&&v<=75)).toBe(true);
   await page.getByRole('button',{name:'Simular resto',exact:true}).click();
   await expect(page.locator('.rc146-progress')).toHaveJSProperty('value',90);
   await expect(page.locator('.rc146-status')).toContainText('Final');
@@ -176,6 +181,8 @@ for(const country of ['EN','IT','DE','FR','AR','BR']){
   await expect(summary.locator('.desk-tile').filter({hasText:'Disparos local'})).toContainText(match.shots);
   await expect(summary.locator('.desk-tile').filter({hasText:'Cambios'})).toContainText(match.subs);
   await expect(summary).toContainText('Expulsiones del equipo');
+  const finalPossession=await page.evaluate(c=>rc150Possession(c==='EN'?enLive:euLive).map(x=>x+'%').join(' – '),country);
+  await expect(summary.locator('.desk-tile').filter({hasText:'Posesión local'})).toContainText(finalPossession);
   await summary.getByText('Goles e incidencias',{exact:true}).click();
   await expect(summary.locator('details')).toHaveAttribute('open','');
   const before=await page.evaluate(()=>s.week);
