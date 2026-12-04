@@ -143,3 +143,29 @@ test('RC14.5 initial rating caps',async({page})=>{
  await page.goto(url);
  expect(await page.evaluate(()=>[17,18,20,22,24].map(a=>rc145InitialRating(94,a)))).toEqual([69,74,79,84,94]);
 });
+
+
+for(const country of ['EN','IT','DE','FR','AR','BR']){
+ test('RC14.8 international live scoreboard '+country,async({page})=>{
+  test.setTimeout(120000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(url);await page.locator('#rc2country').selectOption(country);
+  await page.getByRole('button',{name:'Empezar carrera'}).click();
+  await page.evaluate(()=>rc5Nav('Previa'));
+  await page.getByRole('button',{name:'Jugar en directo',exact:true}).click();
+  await expect(page.locator('.rc145-score-team')).toHaveCount(2);
+  await expect(page.locator('.rc145-live-pitch')).toBeVisible();
+  await expect(page.locator('.rc146-progress')).toHaveAttribute('value','0');
+  await page.evaluate(c=>{for(let i=0;i<20;i++){if(c==='EN')enLiveStep(false);else euStep(false);}if(c==='EN')rc144EnRefresh();else rc144EuRefresh();},country);
+  await expect(page.locator('.rc146-progress')).toHaveAttribute('value','20');
+  await expect(page.locator('.rc146-status')).toContainText('Energía:');
+  await expect(page.locator('.rc146-shots')).toContainText('Disparos');
+  await page.getByRole('button',{name:'Simular resto',exact:true}).click();
+  await expect(page.locator('.rc146-progress')).toHaveAttribute('value','90');
+  await expect(page.locator('.rc146-status')).toContainText('Final');
+  const before=await page.evaluate(()=>s.week);
+  await page.getByRole('button',{name:'Confirmar resultado',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>s.week),{timeout:30000}).toBe(before+1);
+  expect(errors).toEqual([]);
+ });
+}
