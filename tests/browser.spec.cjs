@@ -183,6 +183,14 @@ for(const country of ['EN','IT','DE','FR','AR','BR']){
   await expect(summary).toContainText('Expulsiones del equipo');
   const finalPossession=await page.evaluate(c=>rc150Possession(c==='EN'?enLive:euLive).map(x=>x+'%').join(' – '),country);
   await expect(summary.locator('.desk-tile').filter({hasText:'Posesión local'})).toContainText(finalPossession);
+  const ratings=await page.evaluate(c=>{const m=c==='EN'?enLive:euLive;const rows=rc151Ratings(m,c);return {rows,minutes:Object.values(m.minutes||{}).filter(x=>x>0).length,goals:(m.scorers||[]).length};},country);
+  expect(ratings.rows.length).toBe(ratings.minutes);
+  expect(ratings.rows.length).toBeGreaterThan(0);
+  expect(ratings.rows.every(p=>Number.isFinite(p.score)&&p.score>=1&&p.score<=10&&p.min>0&&p.min<=90)).toBe(true);
+  expect(ratings.rows.reduce((n,p)=>n+p.g,0)).toBe(ratings.goals);
+  expect(ratings.rows.map(p=>p.score)).toEqual(ratings.rows.map(p=>p.score).sort((a,b)=>b-a));
+  await expect(summary.locator('.rc151-mvp')).toContainText(ratings.rows[0].name);
+  await expect(summary.locator('.rc151-ratings tbody tr')).toHaveCount(ratings.rows.length);
   await summary.getByText('Goles e incidencias',{exact:true}).click();
   await expect(summary.locator('details')).toHaveAttribute('open','');
   const before=await page.evaluate(()=>s.week);
