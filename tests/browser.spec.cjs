@@ -186,6 +186,9 @@ for(const country of ['EN','IT','DE','FR','AR','BR']){
   const ratings=await page.evaluate(c=>{const m=c==='EN'?enLive:euLive;const rows=rc151Ratings(m,c);return {rows,minutes:Object.values(m.minutes||{}).filter(x=>x>0).length,goals:(m.scorers||[]).length};},country);
   expect(ratings.rows.length).toBe(ratings.minutes);
   expect(ratings.rows.length).toBeGreaterThan(0);
+  expect(ratings.rows.every(p=>typeof p.name==='string'&&p.name.trim().length>0&&p.name!=='undefined'&&p.name!=='null')).toBe(true);
+  const rosterNames=await page.evaluate(c=>{const m=c==='EN'?enLive:euLive;return c==='EN'?englishRoster(m.club).map(p=>p[0]):euConfig(c)[2]()[m.club].map(p=>p.name);},country);
+  expect(ratings.rows.every(p=>rosterNames.includes(p.name))).toBe(true);
   expect(ratings.rows.every(p=>Number.isFinite(p.score)&&p.score>=1&&p.score<=10&&p.min>0&&p.min<=90)).toBe(true);
   expect(ratings.rows.reduce((n,p)=>n+p.g,0)).toBe(ratings.goals);
   expect(ratings.rows.map(p=>p.score)).toEqual(ratings.rows.map(p=>p.score).sort((a,b)=>b-a));
