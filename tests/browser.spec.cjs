@@ -204,9 +204,16 @@ for(const country of ['EN','IT','DE','FR','AR','BR']){
   await expect(summary.locator('.rc151-ratings tbody tr')).toHaveCount(ratings.rows.length);
   await summary.getByText('Goles e incidencias',{exact:true}).click();
   await expect(summary.locator('details')).toHaveAttribute('open','');
+  const seasonBefore=await page.evaluate(c=>{const m=c==='EN'?enLive:euLive;const ps=c==='EN'?englishRoster(m.club):euConfig(c)[2]()[m.club];return {year:s.year,club:m.club,abandoned:!!m.abandoned,rows:ps.map((p,i)=>({id:c==='EN'?i:p.id,z:JSON.parse(JSON.stringify((c==='EN'?p[3]:p)?.worldStats?.[s.year]||{}))}))};},country);
   const before=await page.evaluate(()=>s.week);
   await page.getByRole('button',{name:'Confirmar resultado',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>s.week),{timeout:30000}).toBe(before+1);
+  const seasonAfter=await page.evaluate(({c,club,year})=>{const ps=c==='EN'?englishRoster(club):euConfig(c)[2]()[club];return ps.map((p,i)=>({id:c==='EN'?i:p.id,z:(c==='EN'?p[3]:p)?.worldStats?.[year]||{}}));},{c:country,club:seasonBefore.club,year:seasonBefore.year});
+  if(!seasonBefore.abandoned){for(const p of ratings.rows){const old=seasonBefore.rows.find(x=>x.id===p.id).z,now=seasonAfter.find(x=>x.id===p.id).z;for(const [k,v] of Object.entries({detailPJ:1,detailG:p.g,assists:p.a,shots:p.shots,rating10:Math.round(p.score*10),mvp:p.id===ratings.rows[0].id?1:0}))expect(now[k]).toBe((old[k]||0)+v);}}
+  const saved=await page.evaluate(()=>{const d=decodeCareer(packSave(JSON.stringify(s)));return !!d&&rc117ValidateStats(d);});
+  expect(saved).toBe(true);
+  const history=await page.evaluate(c=>rc153History({history:{[s.year]:{pj:1,min:90,g:1,y:0,r:0,detailPJ:1,detailG:1,assists:0,shots:2,rating10:75,mvp:1}}}),country);
+  expect(history).toContain('50%');expect(history).toContain('7.50');
   expect(errors).toEqual([]);
  });
 }
