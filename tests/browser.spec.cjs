@@ -214,6 +214,15 @@ for(const country of ['EN','IT','DE','FR','AR','BR']){
   expect(saved).toBe(true);
   const history=await page.evaluate(c=>rc153History({history:{[s.year]:{pj:1,min:90,g:1,y:0,r:0,detailPJ:1,detailG:1,assists:0,shots:2,rating10:75,mvp:1}}}),country);
   expect(history).toContain('50%');expect(history).toContain('7.50');
+  const ranks=await page.evaluate(c=>{const d=rc5Data(c),rows=rc154Rows(c,d,'club');return {club:d.club,rows,rankings:['g','a','shots','avg','mvp'].map(k=>({k,rows:rc154Rank(rows,k)}))};},country);
+  expect(ranks.rows.every(p=>p.club===ranks.club)).toBe(true);
+  if(!seasonBefore.abandoned){expect(ranks.rows.some(p=>p.detailPJ>0)).toBe(true);}
+  for(const {k,rows} of ranks.rankings){expect(rows.length).toBeLessThanOrEqual(30);expect(rows.map(p=>p[k])).toEqual(rows.map(p=>p[k]).sort((a,b)=>b-a));expect(rows.every(p=>k==='g'?p.g>0:p.detailPJ>0&&(k==='avg'||p[k]>0))).toBe(true);}
+  await page.evaluate(()=>rc5Nav('Rankings'));
+  await expect(page.locator('.rc154-rankings')).toBeVisible();
+  await page.getByLabel('Ámbito',{exact:true}).selectOption('club');
+  await page.getByLabel('Estadística',{exact:true}).selectOption('avg');
+  await expect(page.locator('.rc154-rankings')).toContainText('Nota media');
   expect(errors).toEqual([]);
  });
 }
