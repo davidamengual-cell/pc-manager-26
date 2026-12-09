@@ -1,6 +1,11 @@
 const {test,expect}=require('@playwright/test');
 const path=require('node:path');
 const url='file://'+path.resolve(__dirname,'../Beta.html');
+// Fail immediately on invalid inline JavaScript instead of waiting for missing UI in every test.
+const fs=require('node:fs');
+const html=fs.readFileSync(path.resolve(__dirname,'../Beta.html'),'utf8');
+for(const script of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)){new Function(script[1]);}
+
 for(const country of ['ES','EN','IT','DE','FR','AR','BR']){
  test('new career '+country,async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
