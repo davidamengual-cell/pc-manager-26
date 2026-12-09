@@ -191,6 +191,14 @@ for(const country of ['EN','IT','DE','FR','AR','BR']){
   expect(ratings.rows.every(p=>rosterNames.includes(p.name))).toBe(true);
   expect(ratings.rows.every(p=>Number.isFinite(p.score)&&p.score>=1&&p.score<=10&&p.min>0&&p.min<=90)).toBe(true);
   expect(ratings.rows.reduce((n,p)=>n+p.g,0)).toBe(ratings.goals);
+  const individual=await page.evaluate(c=>{const m=c==='EN'?enLive:euLive;const own=m.pair.indexOf(m.club);return {shots:m.shots[own],goals:m.g[own],details:m.goalDetails||[],played:Object.keys(m.minutes||{})};},country);
+  expect(ratings.rows.reduce((n,p)=>n+p.shots,0)).toBe(individual.shots);
+  expect(individual.details.length).toBe(ratings.goals);
+  expect(ratings.rows.reduce((n,p)=>n+p.a,0)).toBe(individual.details.filter(g=>g.assist!==null).length);
+  expect(ratings.rows.every(p=>Number.isInteger(p.shots)&&p.shots>=p.g&&Number.isInteger(p.a)&&p.a>=0)).toBe(true);
+  expect(individual.details.every(g=>individual.played.includes(String(g.scorer))&&(g.assist===null||(g.assist!==g.scorer&&individual.played.includes(String(g.assist)))))).toBe(true);
+  await expect(summary.locator('.rc151-ratings')).toContainText('Asist.');
+  await expect(summary.locator('.rc151-ratings')).toContainText('Disparos');
   expect(ratings.rows.map(p=>p.score)).toEqual(ratings.rows.map(p=>p.score).sort((a,b)=>b-a));
   await expect(summary.locator('.rc151-mvp')).toContainText(ratings.rows[0].name);
   await expect(summary.locator('.rc151-ratings tbody tr')).toHaveCount(ratings.rows.length);
