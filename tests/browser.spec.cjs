@@ -212,6 +212,13 @@ for(const country of ['EN','IT','DE','FR','AR','BR']){
   if(!seasonBefore.abandoned){for(const p of ratings.rows){const old=seasonBefore.rows.find(x=>x.id===p.id).z,now=seasonAfter.find(x=>x.id===p.id).z;for(const [k,v] of Object.entries({detailPJ:1,detailG:p.g,assists:p.a,shots:p.shots,rating10:Math.round(p.score*10),mvp:p.id===ratings.rows[0].id?1:0}))expect(now[k]).toBe((old[k]||0)+v);}}
   const saved=await page.evaluate(()=>{const d=decodeCareer(packSave(JSON.stringify(s)));return !!d&&rc117ValidateStats(d);});
   expect(saved).toBe(true);
+  if(!seasonBefore.abandoned){for(const p of ratings.rows){const z=seasonAfter.find(x=>x.id===p.id).z,old=seasonBefore.rows.find(x=>x.id===p.id).z;expect(z.recent.length).toBe(Math.min(10,(old.recent||[]).length+1));expect(z.recent.at(-1)).toMatchObject({min:p.min,g:p.g,a:p.a,shots:p.shots,rating10:Math.round(p.score*10),mvp:p.id===ratings.rows[0].id?1:0});}
+  const profile=await page.evaluate(c=>{const d=rc5Data(c);return rc72Roster(c,d).find(p=>p.history?.[s.year]?.recent?.length);},country);
+  expect(profile).toBeTruthy();
+  const panel=await page.evaluate(p=>rc75Panel(p),profile);
+  expect(panel).toContain('rc155-form');expect(panel).toContain('Notas de los últimos partidos');}
+  const formChecks=await page.evaluate(()=>{const rows=Array.from({length:12},(_,i)=>({rating10:50+i*3}));let recent=[];for(const p of rows)recent=rc155Append(recent,p);return {length:recent.length,first:recent[0].rating10,up:rc155Trend(recent),down:rc155Trend(recent.slice().reverse()),flat:rc155Trend(Array.from({length:4},()=>({rating10:70}))),short:rc155Trend(recent.slice(0,3)),legacy:rc155ValidRecent({}),invalid:rc155ValidRecent({detailPJ:12,recent:rows})};});
+  expect(formChecks).toEqual({length:10,first:56,up:'Ascendente',down:'Descendente',flat:'Estable',short:'Datos insuficientes',legacy:true,invalid:false});
   const history=await page.evaluate(c=>rc153History({history:{[s.year]:{pj:1,min:90,g:1,y:0,r:0,detailPJ:1,detailG:1,assists:0,shots:2,rating10:75,mvp:1}}}),country);
   expect(history).toContain('50%');expect(history).toContain('7.50');
   const ranks=await page.evaluate(c=>{const d=rc5Data(c),rows=rc154Rows(c,d,'club');return {club:d.club,rows,rankings:['g','a','shots','avg','mvp'].map(k=>({k,rows:rc154Rank(rows,k)}))};},country);
