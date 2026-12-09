@@ -238,3 +238,9 @@ for(const country of ['EN','IT','DE','FR','AR','BR']){
   expect(errors).toEqual([]);
  });
 }
+
+for(const country of ['ES','EN','IT','DE','FR','AR','BR']){
+ test('RC16.0 weekly training '+country,async({page})=>{
+ test.setTimeout(120000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.locator('#rc2country').selectOption(country);await page.getByRole('button',{name:'Empezar carrera'}).click();await page.evaluate(()=>rc5Nav('Entrenamiento'));await expect(page.locator('.rc160-training')).toBeVisible();await page.getByLabel('Tipo de entrenamiento',{exact:true}).selectOption('recovery');await page.getByLabel('Intensidad',{exact:true}).selectOption('high');const before=await page.evaluate(()=>s.week);await page.evaluate(()=>rc952Simulate());await expect.poll(()=>page.evaluate(()=>s.week),{timeout:30000}).toBe(before+1);const result=await page.evaluate(()=>{const t=JSON.stringify(s.training160);rc160Apply();return {plan:s.training160,same:t===JSON.stringify(s.training160),saved:decodeCareer(packSave(JSON.stringify(s)))?.training160,injured:rc160Effect({injuryDays:2},'DEL',{focus:'attack',intensity:'high'}),normal:rc160Effect({},'DEL',{focus:'balanced',intensity:'normal'})};});expect(result.plan.focus).toBe('recovery');expect(result.plan.intensity).toBe('high');expect(result.plan.report.count).toBeGreaterThan(0);expect(result.plan.report.energy).toBeGreaterThanOrEqual(0);expect(result.same).toBe(true);expect(result.saved).toEqual(result.plan);expect(result.injured).toEqual({energy:0,morale:0});expect(result.normal).toEqual({energy:0,morale:0});expect(errors).toEqual([]);
+ });
+}
