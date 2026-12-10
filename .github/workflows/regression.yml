@@ -22,6 +22,7 @@ jobs:
       - run: node tests/long-career.cjs
       - run: node tests/international.cjs
       - run: node tests/ui.cjs
+      - run: node tests/youth-development.cjs
   browser:
     runs-on: ubuntu-latest
     strategy:
