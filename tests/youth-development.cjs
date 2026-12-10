@@ -26,3 +26,13 @@ for(const [pos,peak] of Object.entries({POR:32,DEF:30,MED:29,DEL:28})){
 assert.equal(ctx.rc163AgeDelta(31,'POR'),1);
 assert.equal(ctx.rc163AgeDelta(31,'DEL'),-1);
 console.log('PASS: position-specific annual aging curves');
+
+const physical=html.match(/function rc163AttributeAging\(p,delta\)\{[^\n]+\}/);
+assert.ok(physical);vm.runInContext(physical[0],ctx);
+const field={pos:'DEL'},keeper={pos:'POR'};
+ctx.rc163AttributeAging(field,-2);ctx.rc163AttributeAging(keeper,-2);
+assert.deepEqual(Array.from(field.aging163),[0,0,0,-4,-2,0,-4]);
+assert.deepEqual(Array.from(keeper.aging163),[0,0,0,-2,0,0,-2]);
+for(let i=0;i<20;i++)ctx.rc163AttributeAging(field,-2);
+assert.equal(field.aging163[3],-12);assert.equal(field.aging163[0],0);
+console.log('PASS: differentiated physical aging and penalty cap');
