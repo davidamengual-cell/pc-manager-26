@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync(require('node:path').join(__dirname,'../Beta.html'),'utf8');
-const names=['ageCareerPlayer','retires','simulatedPlayerValue','potential','cpuInvestmentAmount','createLeague','advanceLeague','leagueTable','rc123Exchange'];
+const names=['rc163Loss','rc163Valid','rc163Age','ageCareerPlayer','retires','simulatedPlayerValue','potential','cpuInvestmentAmount','createLeague','advanceLeague','leagueTable','rc123Exchange'];
 const code=names.map(n=>{const i=html.indexOf('function '+n+'(');assert.ok(i>=0,n);const start=html.slice(i);return start.split(/(?<=})function |\n(?=function |const |let |\/\/)/)[0].trim();}).join('\n');
 const ctx=vm.createContext({s:{year:2026}});vm.runInContext(code,ctx);
 const players=Array.from({length:100},(_,i)=>({age:16+i%20,q:55+i%35,pos:i%4===0?'POR':'DEL',baseValue:1000000}));
