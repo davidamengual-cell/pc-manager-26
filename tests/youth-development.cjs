@@ -14,3 +14,15 @@ const inactive={age:17,q:60,potential:85};assert.equal(develop(inactive,'ES',0),
 const en=['Test','MF',60,{age:17,potential:85}];for(let i=0;i<100;i++)develop(en,'EN');assert.equal(en[2],young.q);
 const legacy={age:17,q:60};develop(legacy);const cap=legacy.potential;assert.ok(Number.isFinite(cap));const saved=JSON.parse(JSON.stringify(legacy));for(let i=0;i<100;i++){develop(legacy);develop(saved);}assert.deepEqual(saved,legacy);assert.equal(legacy.potential,cap);
 console.log('PASS: youth development age, potential, English roster and save round-trip');
+
+const aging=html.match(/function rc163AgeDelta\(age,pos\)\{[^\n]+\}/);
+assert.ok(aging);vm.runInContext(aging[0],ctx);
+for(const [pos,peak] of Object.entries({POR:32,DEF:30,MED:29,DEL:28})){
+ assert.equal(ctx.rc163AgeDelta(peak,pos),1);
+ assert.equal(ctx.rc163AgeDelta(peak+2,pos),0);
+ assert.equal(ctx.rc163AgeDelta(peak+3,pos),-1);
+ assert.equal(ctx.rc163AgeDelta(peak+6,pos),-2);
+}
+assert.equal(ctx.rc163AgeDelta(31,'POR'),1);
+assert.equal(ctx.rc163AgeDelta(31,'DEL'),-1);
+console.log('PASS: position-specific annual aging curves');
