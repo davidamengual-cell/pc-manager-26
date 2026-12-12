@@ -16,3 +16,15 @@ const a={c:'FR',unit:1,f:{cash:100000},r:[{name:'Player',wage:1000,until:2028}]}
 assert.equal(ctx.worldContractRenew(a,0,1000,1),false);assert.equal(ctx.worldContractRenew(a,0,1200,3),true);assert.equal(a.r[0].until,2030);
 a.f.cash=100;assert.equal(ctx.worldContractSign(a,0,1000,2),false);assert.equal(pool.length,1);a.f.cash=100000;assert.equal(ctx.worldContractSign(a,0,1000,2),true);assert.equal(pool.length,0);assert.equal(a.r.length,2);
 console.log('PASS: finance ledger, transfer reserve and contract checks');
+
+
+const cpuCode=html.split('\n').find(l=>l.startsWith('function cpuCanBuy('));
+assert.ok(cpuCode);
+const cpu=vm.createContext({s:{year:2026,week:0,clubs:[{div:1}],career:{assets:[{cash:1000000,stadium:12000}]}},rc517CanBuy:ctx.rc517CanBuy,loanPayroll:()=>1000,contract:p=>p,marketWage:()=>1000,tvIncome:()=>10000,sponsorIncome:()=>10000,merchandise:()=>0,crowd:()=>({revenue:0}),operatingCost:()=>1000});
+vm.runInContext(cpuCode,cpu);
+assert.equal(cpu.cpuCanBuy(0,{wage:1000},0),true);
+assert.equal(cpu.cpuCanBuy(0,{wage:1000},-1),false);
+assert.equal(cpu.cpuCanBuy(0,{wage:1000},700000),false);
+cpu.s.career.assets[0].cash=100;
+assert.equal(cpu.cpuCanBuy(0,{wage:1000},0),false);
+console.log('PASS: RC18.1 CPU free-agent affordability and reserve');
