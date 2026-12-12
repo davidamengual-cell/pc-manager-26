@@ -28,3 +28,17 @@ assert.equal(cpu.cpuCanBuy(0,{wage:1000},700000),false);
 cpu.s.career.assets[0].cash=100;
 assert.equal(cpu.cpuCanBuy(0,{wage:1000},0),false);
 console.log('PASS: RC18.1 CPU free-agent affordability and reserve');
+
+
+const needsCode=html.split('\n').find(l=>l.startsWith('function rc181SquadNeeds('));
+assert.ok(needsCode);
+vm.runInContext(needsCode,cpu);
+const roster=Object.entries({POR:2,DEF:7,MED:7,DEL:4}).flatMap(([pos,n])=>Array.from({length:n},()=>({pos,q:75,age:25})));
+const needs=r=>cpu.rc181SquadNeeds(r,75);
+assert.equal(needs(roster).every(n=>n.need===0),true);
+assert.equal(needs(roster.filter(p=>p.pos!=='POR'))[0].pos,'POR');
+assert.equal(needs(roster.filter((p,i)=>i!==2))[0].pos,'DEF');
+assert.equal(needs(roster.map(p=>p.pos==='MED'?{...p,age:35}:p))[0].pos,'MED');
+assert.equal(needs(roster.map(p=>p.pos==='DEL'?{...p,loan176:true}:p))[0].pos,'DEL');
+assert.equal(needs(roster.map(p=>p.pos==='DEF'?{...p,q:60}:p))[0].pos,'DEF');
+console.log('PASS: RC18.1 squad depth, missing starters, ageing, loans and quality');
