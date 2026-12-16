@@ -42,3 +42,20 @@ assert.equal(needs(roster.map(p=>p.pos==='MED'?{...p,age:35}:p))[0].pos,'MED');
 assert.equal(needs(roster.map(p=>p.pos==='DEL'?{...p,loan176:true}:p))[0].pos,'DEL');
 assert.equal(needs(roster.map(p=>p.pos==='DEF'?{...p,q:60}:p))[0].pos,'DEF');
 console.log('PASS: RC18.1 squad depth, missing starters, ageing, loans and quality');
+
+
+const candidateCode=html.split('\n').find(l=>l.startsWith('function rc182CandidateScore('));
+assert.ok(candidateCode);
+vm.runInContext(candidateCode,cpu);
+const need={pos:'DEF',missing:1,q:0}, player={pos:'DEF',q:75,age:25,potential:80};
+const score=(p=player,fee=1000000,wage=2000,n=need)=>cpu.rc182CandidateScore(p,fee,n,75,wage);
+assert.equal(score({...player,q:60}),-Infinity);
+assert.equal(score({...player,pos:'POR'}),-Infinity);
+assert.equal(score(player,-1),-Infinity);
+assert.equal(score(player,0,-1),-Infinity);
+assert.ok(score(player,0)>score());
+assert.ok(score(player,1000000,1000)>score());
+assert.ok(score({...player,age:21})>score({...player,age:30}));
+assert.ok(score({...player,potential:90})>score());
+assert.equal(score(player,0,2000,{pos:'DEF',missing:0,q:75}),-Infinity);
+console.log('PASS: RC18.2 candidate quality, age, potential and total cost');
