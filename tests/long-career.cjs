@@ -14,3 +14,24 @@ for(let year=2026;year<2036;year++){
 }
 assert.equal(fixtures,8420);assert.equal(ctx.retires({age:43}),true);assert.equal(ctx.retires({age:43,loan:true}),false);
 console.log('PASS: ten synthetic seasons, '+fixtures+' fixtures, 1000 annual player updates');
+
+
+const reserveCode=html.split('\n').find(l=>l.startsWith('function rc186CpuReserve('));
+assert.ok(reserveCode);vm.runInContext(reserveCode,ctx);
+const clubs=Array.from({length:42},(_,i)=>({cash:3000000+i*2000000,payroll:50000+i*15000}));
+let approved=0,rejected=0;
+for(let year=0;year<10;year++){
+ for(let i=0;i<clubs.length;i++){
+  const buyer=clubs[i],seller=clubs[(i+1)%clubs.length];
+  const fee=100000+(i%9)*500000, payroll=buyer.payroll+10000;
+  const before=clubs.reduce((n,c)=>n+c.cash,0);
+  if(ctx.rc186CpuReserve(buyer.cash,fee,payroll)){
+   const oldCash=buyer.cash;buyer.cash-=fee;seller.cash+=fee;buyer.payroll=payroll;approved++;
+   assert.ok(fee<=oldCash*.15);assert.ok(buyer.cash>=Math.max(3000000,8*buyer.payroll));
+  }else{rejected++;}
+  assert.equal(clubs.reduce((n,c)=>n+c.cash,0),before);
+ }
+ for(const c of clubs){c.cash+=2000000;c.payroll=Math.max(50000,c.payroll-5000);assert.ok(Number.isFinite(c.cash)&&c.cash>=0);}
+}
+assert.ok(approved>0&&rejected>0);assert.equal(approved+rejected,420);
+console.log('PASS: RC18.7 synthetic ten-season CPU reserve stress test, '+approved+' approved and '+rejected+' rejected');
