@@ -61,7 +61,7 @@ assert.ok(rc176LoanPanel({c:'ES',k:1}).includes('Legacy'));rc184LoanMinutes('IT'
 s.loans176=JSON.parse(JSON.stringify(s.loans176));assert.equal(s.loans176[0].tracking.min,115);assert.equal(s.loans176[1].tracking.min,45);
 `)(assert);console.log('PASS: RC18.4 recorded loan participation, historical data, panel and JSON persistence');
 
-const purchase185Source=['rc185OptionPrice','rc185PurchaseDecision','rc185CpuPurchases','rc176Due','rc176WageSplit','rc176Exercise'].map(n=>html.split('\n').find(l=>l.startsWith('function '+n+'('))).join('\n');
+const purchase185Source=['rc186CpuReserve','rc185OptionPrice','rc185PurchaseDecision','rc185CpuPurchases','rc176Due','rc176WageSplit','rc176Exercise'].map(n=>html.split('\n').find(l=>l.startsWith('function '+n+'('))).join('\n');
 new Function('assert',purchase185Source+`\nconst s={year:2026,loans176:[]},val=p=>p.value??500000,seasonLength=()=>38,worldMarketManaged=a=>!!a.managed,worldMarketPlayer=(a,p)=>({...p}),rc175Minimum=()=>3500,rc175TermsValid=(p,t,y)=>t.wage>=3500&&t.until>y,marketWage=()=>3000,worldContractPayroll=a=>a.r.reduce((n,p)=>n+(p.loan176?1800:p.wage),0),rc125Reserve=(cash,fee,payroll)=>cash-fee>=4*payroll;
 const p={id:'p1',name:'Player',pos:'DEF',q:75,wage:3000,loan176:true},l={status:'active',year:2026,end:42,option:550000,wage:3000,share:60,from:['ES',1],to:['IT','B'],player:{id:'p1',name:'Player'},tracking:{pj:10,min:900,startQ:74,lastQ:75}};
 const a={c:'ES',k:1,r:[],f:{cash:1000000},unit:1},b={c:'IT',k:'B',r:[p],f:{cash:2000000},unit:1};const worldMarketAssets=()=>[a,b];s.loans176.push(l);
@@ -75,5 +75,18 @@ assert.equal(rc185PurchaseDecision(l,p,36,38,81),false);
 b.managed=true;assert.equal(rc185CpuPurchases(36),0);b.managed=false;
 a.managed=true;assert.equal(rc185CpuPurchases(36),0);a.managed=false;
 b.f.cash=550000;assert.equal(rc185CpuPurchases(36),0);assert.equal(l.status,'active');
-b.f.cash=2000000;assert.equal(rc185CpuPurchases(36),1);assert.equal(l.status,'purchased');assert.equal(a.f.cash,1550000);assert.equal(b.f.cash,1450000);assert.equal(b.r[0].loan176,undefined);assert.equal(rc185CpuPurchases(37),0);
+b.f.cash=3500000;assert.equal(rc185CpuPurchases(36),0);assert.equal(l.status,'active');b.f.cash=4000000;assert.equal(rc185CpuPurchases(36),1);assert.equal(l.status,'purchased');assert.equal(a.f.cash,1550000);assert.equal(b.f.cash,3450000);assert.equal(b.r[0].loan176,undefined);assert.equal(rc185CpuPurchases(37),0);
 `)(assert);console.log('PASS: RC18.5 CPU purchase timing, participation, value, budget and single execution');
+
+const reserve186Source=html.split('\n').find(l=>l.startsWith('function rc186CpuReserve('));
+assert.ok(reserve186Source);
+new Function('assert',reserve186Source+`\nassert.equal(rc186CpuReserve(4000000,600000,100000),true);
+assert.equal(rc186CpuReserve(4000000,600001,100000),false);
+assert.equal(rc186CpuReserve(3100000,100001,100000),false);
+assert.equal(rc186CpuReserve(3100000,100000,100000),true);
+assert.equal(rc186CpuReserve(10000000,1000000,1125000),true);
+assert.equal(rc186CpuReserve(10000000,1000000,1125001),false);
+for(const fee of [-1,NaN,Infinity,1.5])assert.equal(rc186CpuReserve(10000000,fee,1000),false);
+assert.equal(rc186CpuReserve(1000000,0,1000),false);
+assert.equal(rc186CpuReserve(10000000,0,-1),false);
+`)(assert);console.log('PASS: RC18.6 CPU cash reserve, transfer cap and payroll boundaries');
