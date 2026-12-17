@@ -43,3 +43,20 @@ assert.equal(worldContractPayroll(a)+worldContractPayroll(b)+worldContractPayrol
 assert.equal(rc183CpuLoans([a,b,h,poor]),0);assert.equal(h.r.filter(p=>p.pos==='POR').length,0);assert.equal(poor.r.filter(p=>p.pos==='POR').length,0);
 assert.equal(rc176Settle(s.loans176,[a,b,h,poor],2026,42,true),1);assert.equal(a.r.length+b.r.length+h.r.length+poor.r.length,total);assert.equal(b.r.filter(p=>p.pos==='POR').length,1);
 `)(assert);console.log('PASS: RC18.3 CPU loans, human exclusion, budget, limits and return');
+
+
+const track184Source=['rc184LoanMinutes','rc176LoanPanel'].map(n=>html.split('\n').find(l=>l.startsWith('function '+n+'('))).join('\n');
+new Function('assert',track184Source+`\nconst s={year:2026,loans176:[]},uiEsc=x=>String(x),money=x=>String(x),rc177CanBuy=()=>false,table=(headers,rows)=>JSON.stringify({headers,rows});
+const l={status:'active',year:2026,end:42,from:['ES',1],to:['IT','B'],player:{id:'p1',name:'Player'},tracking:{pj:0,min:0,startQ:72,lastQ:72}};
+s.loans176.push(l);const p={id:'p1',loan176:true,q:74};
+rc184LoanMinutes('IT','B',p,90);rc184LoanMinutes('IT','B',p,25);
+assert.equal(l.tracking.pj,2);assert.equal(l.tracking.min,115);assert.equal(l.tracking.lastQ,74);assert.equal(l.tracking.startQ,72);
+for(const [c,k,x,m] of [['ES',1,p,90],['IT','C',p,90],['IT','B',{...p,id:'other'},90],['IT','B',{...p,loan176:false},90],['IT','B',p,0],['IT','B',p,-1],['IT','B',p,NaN]])rc184LoanMinutes(c,k,x,m);
+assert.equal(l.tracking.pj,2);assert.equal(l.tracking.min,115);
+s.year=2027;rc184LoanMinutes('IT','B',p,90);assert.equal(l.tracking.pj,2);s.year=2026;
+l.status='returned';rc184LoanMinutes('IT','B',p,90);assert.equal(l.tracking.pj,2);
+const panel=rc176LoanPanel({c:'ES',k:1});assert.ok(panel.includes('115'));assert.ok(panel.includes('72 → 74'));assert.ok(panel.includes('PJ registrados'));
+const old={...l,tracking:undefined,status:'active',player:{id:'old',name:'Legacy'}};s.loans176.push(old);
+assert.ok(rc176LoanPanel({c:'ES',k:1}).includes('Legacy'));rc184LoanMinutes('IT','B',{id:'old',loan176:true,q:70},45);assert.equal(old.tracking.min,45);assert.equal(old.tracking.startQ,null);
+s.loans176=JSON.parse(JSON.stringify(s.loans176));assert.equal(s.loans176[0].tracking.min,115);assert.equal(s.loans176[1].tracking.min,45);
+`)(assert);console.log('PASS: RC18.4 recorded loan participation, historical data, panel and JSON persistence');
